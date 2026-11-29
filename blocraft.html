@@ -87,6 +87,8 @@
 
   #waterTint{position:fixed;inset:0;pointer-events:none;background:rgba(38,96,190,.32);
     opacity:0;transition:opacity .25s ease;z-index:4}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:radial-gradient(ellipse 135% 112% at 50% 40%,transparent 64%,rgba(5,9,15,.40) 100%)}
   #waterTint.on{opacity:1}
 
   /* ---------- Overlays ---------- */
@@ -1428,6 +1430,7 @@
 <body>
   <canvas id="game"></canvas>
   <div id="waterTint"></div>
+  <div id="vignette"></div>
 
   <div id="hud" class="hidden">
     <div id="trPrompt">Commercer&nbsp;: bouton « Poser »</div>
@@ -4570,7 +4573,7 @@ const M4 = {
 const canvas = $('game');
 let gl = null;
 try {
-  gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
+  gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false });
 } catch (e) { gl = null; }
 
 function compileShader(type, src) {
@@ -4617,7 +4620,7 @@ void main(){
   vec3 wp = aPos + uChunkOffset;
   vWorld = wp;
   vUVL = vec3(aUV, aLayer);
-  vLight = aLight * mix(0.5, 1.0, aAO);
+  vLight = aLight * mix(0.40, 1.0, aAO);
   gl_Position = uVP * vec4(wp, 1.0);
 }`;
 
@@ -4652,6 +4655,9 @@ void main(){
   }
   col=max(col,tex.rgb*vec3(1.0,0.72,0.42)*glow);
   col = pow(max(col, vec3(0.0)), vec3(0.96));
+  // rendu plus vivant : légère saturation des couleurs éclairées
+  float lum = dot(col, vec3(0.299, 0.587, 0.114));
+  col = clamp(mix(vec3(lum), col, 1.13), 0.0, 1.0);
   float dist = length(vWorld - uCamPos);
   col = mix(col, uFogColor, smoothstep(uFogStart, uFogEnd, dist));
   if (uUnderwater > 0.5) col = mix(col, vec3(0.05, 0.2, 0.38), clamp(dist / 22.0, 0.0, 0.9));
@@ -4703,8 +4709,8 @@ void main(){
   vec2 ripple = vec2(sin(vWorld.x * 1.8 + t * 1.2) * 0.08, cos(vWorld.z * 1.6 - t) * 0.08);
   vec3 N = normalize(vec3(ripple.x, 1.0, ripple.y));
   float glint = pow(max(dot(reflect(-normalize(vec3(0.4, 0.8, 0.2)), N), V), 0.0), 48.0);
-  col = mix(col, uFogColor * 1.18, fres * 0.48);
-  col += vec3(0.9, 0.95, 0.8) * glint * 0.3;
+  col = mix(col, uFogColor * 1.18, fres * 0.56);
+  col += vec3(0.9, 0.95, 0.8) * glint * 0.5;
   float shimmer = 0.5 + 0.5 * sin(vWorld.x * 2.3 + t * 2.2 + vWorld.z * 1.9);
   col += vec3(0.03, 0.06, 0.08) * shimmer;
   float dist = length(vWorld - uCamPos);
@@ -4768,6 +4774,17 @@ void main(){
   vec3 hor = mix(horNight, horDay, day);
   vec3 col = mix(hor, zen, pow(clamp(h, 0.0, 1.0), 0.55));
 
+  // aube / crépuscule : bande chaude à l'horizon quand le soleil est bas
+  float duskK = clamp(1.0 - abs(uSunDir.y) * 3.4, 0.0, 1.0);
+  if (uDim < 0.5 && duskK > 0.001) {
+    float band = pow(1.0 - clamp(abs(h) * 2.6, 0.0, 1.0), 2.2);
+    vec2 dxz = normalize(dir.xz + vec2(1e-4, 0.0));
+    vec2 sxz = normalize(uSunDir.xz + vec2(1e-4, 0.0));
+    float toward = 0.55 + 0.45 * max(dot(dxz, sxz), 0.0);
+    col = mix(col, vec3(1.0, 0.46, 0.16), band * duskK * 0.50 * toward);
+    col += vec3(0.35, 0.10, 0.28) * band * duskK * 0.18 * (1.0 - toward);
+  }
+
   // étoiles la nuit
   float nightAmount = clamp(0.55 - uSunDir.y * 3.0, 0.0, 1.0);
   if (nightAmount > 0.01 && h > 0.0) {
@@ -4793,6 +4810,9 @@ void main(){
   vec2 moonPixel = floor((celestialUV / 0.050 + 0.5) * 16.0);
   float moonCraters = 0.62 + 0.28 * step(0.30, hash21(floor(moonPixel / 2.0))) + 0.10 * step(0.5, hash21(moonPixel));
   col = mix(col, vec3(0.86, 0.89, 0.95) * moonCraters, moonDisc * nightAmount);
+  // halos doux autour du soleil et de la lune
+  col += sunCol * pow(max(sunDot, 0.0), 260.0) * 0.30 * (0.35 + 0.65 * day);
+  col += vec3(0.60, 0.70, 0.95) * pow(max(moonDot, 0.0), 420.0) * 0.22 * nightAmount;
 
   /* ---------- MONO-BLOC : le vide tout autour ---------- */
   if (uDim > 2.5) {
@@ -4907,6 +4927,12 @@ function initGL() {
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+  // filtrage anisotrope : les textures restent nettes vues de biais (plages, plaines)
+  const anisoExt = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+  if (anisoExt) {
+    const maxAniso = gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1;
+    gl.texParameterf(gl.TEXTURE_2D_ARRAY, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, maxAniso));
+  }
   atlasTex = tex;
   window.GAME_ATLAS = atlasCanvas;
 
