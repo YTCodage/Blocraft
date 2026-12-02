@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="BLOCRAFT" />
 <meta name="color-scheme" content="dark" />
 <title>BLOCRAFT — un monde voxel dans ton navigateur</title>
+<link rel="preload" href="assets/fonts/PixelifySans.ttf" as="font" type="font/ttf" crossorigin="anonymous" />
 <style>
   :root{
     --accent:#7ee06a;
@@ -1324,7 +1325,7 @@
   #cmdInput{min-width:0;font-size:16px}
   @media(max-width:700px){#chatToggle{font-size:10px;top:28%;padding:7px 10px}#chatLog{top:calc(28% + 45px);width:58vw;max-width:58vw;max-height:23vh}#chatLog div{font-size:10px}body.chat-open #chatLog{width:90vw;max-width:90vw;max-height:34vh;top:16%}body.chat-open #chatToggle{top:calc(16% - 40px)}#cmdBar{padding:8px}#touch #tJump{bottom:calc(env(safe-area-inset-bottom) + 70px)!important}}
 /* Reference-style inventory screens. All assets are local. */
-@font-face{font-family:PixelCraft;src:url('assets/fonts/PixelifySans.ttf') format('truetype');font-weight:400 700;font-display:swap}
+@font-face{font-family:PixelCraft;src:url('assets/fonts/PixelifySans.ttf') format('truetype');font-weight:400 700;font-style:normal;font-display:swap;unicode-range:U+0020-007E,U+00A0-00A5,U+00A7-00AC,U+00AE-0137,U+0139-017E,U+0192,U+01FC-01FF,U+0218-021B,U+0237,U+02C6-02C7,U+02D8-02DD,U+0300-0304,U+0306-0308,U+030A-030C,U+0312,U+0326-0328,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2013-2014,U+2018-201A,U+201C-201E,U+2020,U+2022,U+2026,U+2030,U+2039-203A,U+203C,U+2070,U+2074-2079,U+2080-2089,U+20A3-20A4,U+20AC,U+2116,U+2122,U+2153-2154,U+2206,U+2211-2212,U+2215,U+221E,U+2248,U+2260,U+2264-2265,U+FB00-FB04,U+FB06}
 #inventory .mcPanel{--cell:clamp(29px,8.7vw,64px);width:min(680px,97vw);border:4px solid #171717;border-radius:0;background:#c6c6c6;box-shadow:inset 4px 4px #fff,inset -4px -4px #555,0 16px 64px #0009;color:#3f3f3f;padding:8px;font-family:PixelCraft,monospace;max-height:96dvh}
 #inventory .mcPanel.bookOpen{width:min(1010px,98vw)}
 #inventory .mcHead{padding:0 0 5px;background:none;border:0;gap:4px;flex-shrink:0}
