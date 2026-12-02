@@ -4003,12 +4003,50 @@ function generateTextureAtlas() {
   for(const name of ['iron_block','gold_block','diamond_block','emerald_block']){
     const old=drawers[name];if(!old)continue;drawers[name]=()=>{old();g.fillStyle='#ffffff66';g.fillRect(1,1,14,1);g.fillRect(1,2,1,12);g.fillStyle='#00000044';g.fillRect(2,14,13,1);g.fillRect(14,2,1,12);g.fillStyle='#ffffff33';g.fillRect(3,3,4,1);};
   }
+  /* ---- passe « stylée » : liseré clair haut/gauche, ombre bas/droite, ----
+     ---- léger gain de contraste — appliquée aux blocs pleins et opaques.  ----
+     Les blocs translucides, liquides, items tenus en main et fêlures
+     restent plats : le relief nuirait à leur lecture. */
+  const NO_BEVEL = new Set([
+    'glass','ice','blue_ice','water','lava','portal','portal_end','tallgrass',
+    'sapling','torch','redstone_dust','rail','powered_rail',
+    'flame_fx','smoke_fx','crack0','crack1','crack2','crack3',
+    'player_skin','player_hair','endcrystal','snow_face','sheep_face',
+    /* les blocs métalliques ont déjà leur propre biseau dessiné à la main */
+    'iron_block','gold_block','diamond_block','emerald_block',
+  ]);
+  const SKIN_RE = /^(player|zombie|spider|skeleton|pig|cow|chicken|creeper|dragon|villager|golem|enderman|blaze|piglin)(?:_face)?$/;
+  const NO_CONTRAST = /^(grass_top|leaves|tallgrass|sapling|wheat|moss|mossy|creeper|creeper_face|glass|ice|blue_ice|water|lava|portal|portal_end|redstone_dust|flame_fx|smoke_fx|crack\d|endcrystal|snow_face|sheep_face)$/;
+  const lightEdge = (x, y, w, h) => { g.fillStyle = 'rgba(255,255,255,0.20)'; g.fillRect(x, y, w, h); };
+  const darkEdge  = (x, y, w, h) => { g.fillStyle = 'rgba(0,0,0,0.22)';      g.fillRect(x, y, w, h); };
+  const stylizeBevel = (name) => {
+    if (NO_BEVEL.has(name) || SKIN_RE.test(name)) return;
+    lightEdge(0, 0, S, 1); lightEdge(0, 1, 1, S - 2);
+    darkEdge(0, S - 1, S, 1); darkEdge(S - 1, 1, 1, S - 2);
+  };
+  /* le gain de contraste passe par getImageData/putImageData, qui ignorent
+     la transformation du contexte : il faut donc travailler en coordonnées
+     absolues de l'atlas, une fois le clip et la translation retirés. */
+  const stylizeContrast = (name, idx) => {
+    if (NO_CONTRAST.test(name) || SKIN_RE.test(name)) return;
+    const img = g.getImageData(idx * S, 0, S, S), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) continue;
+      for (let c = 0; c < 3; c++) {
+        const v = d[i + c];
+        d[i + c] = clamp(Math.round(128 + (v - 128) * 1.1), 0, 255);
+      }
+    }
+    g.putImageData(img, idx * S, 0);
+  };
   TEXTURES.forEach((name, idx) => {
     g.save();
     g.translate(idx * S, 0);
     g.beginPath(); g.rect(0, 0, S, S); g.clip();
     (drawers[name] || (() => fill('#ff00ff')))();
+    stylizeBevel(name);
     g.restore();
+    stylizeContrast(name, idx);
   });
 
   return c;
