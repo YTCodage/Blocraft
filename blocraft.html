@@ -2623,7 +2623,7 @@ function generateTextureAtlas() {
   const g = c.getContext('2d');
   g.imageSmoothingEnabled = false;
 
-  const rnd = mulberry32(20240607);
+  let rnd = mulberry32(20240607);
   const R = (a, b) => a + (b - a) * rnd();
   const pick = (arr) => arr[(rnd() * arr.length) | 0];
 
@@ -2730,130 +2730,89 @@ function generateTextureAtlas() {
     drawers_chicken_ref() { drawersRef.chicken(); },
     drawers_creeper_ref() { drawersRef.creeper(); },
     grass_top() {
-      // Tapis de feuilles en petits îlots : nuances denses plutôt que bruit uniforme.
-      const shades = ['#326a2d','#438333','#51933b','#5ea345','#6ba94a','#80b65a'];
+      // Prairie façon Minecraft : taches de verts franches + brins clairs épars.
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const patch = Math.sin(x * .73 + y * .43) + Math.cos(y * .81 - x * .32);
-        const k = clamp(Math.floor(2.5 + patch + R(-1,1)),0,5);
-        px(x,y,shades[k]);
+        const patch = Math.sin(x * .8 + y * 1.15) + Math.cos(y * .65 - x * .4);
+        const v = patch + R(-.8, .8);
+        px(x, y, v > 1.1 ? '#6faf4a' : v > .3 ? '#5c9e3c' : v > -.5 ? '#529137' : '#4a8231');
       }
-      for(let i=0;i<21;i++){
-        const x=(rnd()*15)|0,y=(rnd()*15)|0;
-        px(x,y,'#356f2d');px(x+1,y,'#82bd58');
-        if(i%2===0)px(x,y+1,'#4f9238');
-      }
+      speck('#7cbc55', 20, 1); speck('#3f7429', 16, 1); speck('#8ccb66', 8, 1);
     },
     grass_side() {
-      // Terre en mottes, petites racines et ourlet herbeux irrégulier.
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const fleck = Math.sin(x*.8+y*.9)*6 + R(-12,12);
-        px(x,y,shade('#78583c',fleck));
-      }
-      for(let i=0;i<32;i++)px((rnd()*16)|0,5+((rnd()*11)|0),rnd()<.55?'#644b35':'#9b7950');
+      // Terre Minecraft coiffée d'un ourlet d'herbe dentelé.
+      drawers.dirt();
       for (let x = 0; x < S; x++) {
-        const h = 3 + ((rnd()*3)|0) + (x%5===0?1:0);
-        for(let y=0;y<h;y++) px(x,y,y===h-1?'#34632b':y===0?'#6cab4b':rnd()<.5?'#4a8b38':'#599a40');
-        if(x%4===1)px(x,h,'#67523a'); // racine sous la touffe
+        const depth = 2 + ((rnd() * 3) | 0) + (x % 3 === 0 ? 1 : 0);
+        for (let y = 0; y < depth && y < 6; y++) {
+          px(x, y, y === depth - 1 ? '#4a8231' : ((x + y) % 3 === 0 ? '#6faf4a' : '#5c9e3c'));
+        }
       }
     },
     dirt() {
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const v = 86 + R(-16, 16) | 0;
-        px(x, y, `rgb(${v + 26},${v + 4},${v - 24})`);
-      }
-      speck('#5f4a36', 24, 1); speck('#a38c6c', 14, 1); speck('#6f5741', 10, 1);
-    },
-    stone() {
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        /* pierre plus texturée : taches, veines et micro-relief */
-        const n = Math.sin(x * 0.9 + y * 0.4) * 8 + Math.cos(y * 1.2 - x * 0.3) * 6;
-        const v = clamp(124 + n + R(-12, 12), 90, 165) | 0;
-        px(x, y, `rgb(${v},${v},${v + 3})`);
-      }
-      for (let i = 0; i < 5; i++) {
-        const y = (rnd() * S) | 0;
-        for (let x = (rnd() * S) | 0; x < S; x += 1 + ((rnd() * 3) | 0)) {
-          px(x, y, shade('#7c7c7c', R(-12, 12)));
-        }
-      }
-      speck('#8a8a8a', 16, 1); speck('#b0b0b0', 10, 1);
-    },
-    sand() {
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const v = 218 + R(-14, 12) | 0;
-        px(x, y, `rgb(${v},${Math.round(v * 0.93)},${Math.round(v * 0.63)})`);
-      }
-      speck('#c9ac6a', 22, 1); speck('#f3e3ae', 16, 1);
-    },
-    log_side() {
-      // Écorce de chêne : fibres verticales, creux ombrés et nœud asymétrique.
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const wave = Math.round(Math.sin(y * Math.PI / 8 + x * .65) * .7);
-        const groove = (x + wave + 16) % 4;
-        const grain = Math.sin(y * .95 + x * 1.3) * 4 + R(-7, 7);
-        const depth = groove === 0 ? -29 : groove === 1 ? -10 : groove === 2 ? 10 : 2;
-        px(x, y, shade('#785438', depth + grain));
-      }
-      for (let y = 1; y < 15; y++) {
-        const bend = Math.round(Math.sin(y * Math.PI / 8) * 1.2);
-        px(2 + bend, y, y % 5 === 0 ? '#ac8155' : '#926a45');
-        px(11 - bend, y, y % 4 === 0 ? '#38291f' : '#4d3626');
-      }
-      // Le nœud ne recouvre pas tout le motif : il doit rester lisible de loin.
-      for (let y = 5; y <= 10; y++) for (let x = 7; x <= 11; x++) {
-        const d = ((x - 9) / 2.5) ** 2 + ((y - 7.5) / 3.2) ** 2;
-        if (d < .28) px(x, y, '#34251c');
-        else if (d < .72) px(x, y, '#533725');
-        else if (d < 1.05) px(x, y, '#a2764b');
-      }
-      px(8, 6, '#b48956'); px(10, 9, '#38281c');
-    },
-    log_top() {
-      // Coupe claire et cernes irréguliers, cerclés d'une écorce plus sombre.
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const ax = Math.abs(x - 7.4), ay = Math.abs(y - 7.6);
-        const dist = Math.max(ax, ay) + .3 * Math.sin(x * 1.5) + .2 * Math.cos(y * 1.7);
-        let color;
-        if (x === 0 || x === 15 || y === 0 || y === 15) color = '#463326';
-        else if (dist > 6.2) color = '#6c4c32';
-        else if (dist > 5.5) color = '#8b6341';
-        else color = Math.floor(dist * 1.7) % 3 === 0 ? '#947048' : '#c49a65';
-        px(x, y, shade(color, R(-5, 5)));
-      }
-      px(7, 7, '#765537'); px(8, 7, '#a17a50');
-      px(7, 8, '#aa7e4d'); px(8, 8, '#83603e');
-    },
-    leaves() {
+      // Terre brune granuleuse façon Minecraft : bruit pur, pas de dégradé.
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
         const r = rnd();
-        let c;
-        if (r < 0.18) c = '#33682a';
-        else if (r < 0.4) c = '#3f7a30';
-        else if (r < 0.72) c = '#4c8f39';
-        else if (r < 0.9) c = '#5aa544';
-        else c = '#2a5723';
-        px(x, y, c);
+        px(x, y, r < .55 ? '#866043' : r < .75 ? '#79553a' : r < .9 ? '#926c4c' : '#6b4a31');
       }
-      speck('#264f20', 22, 1); speck('#63b04a', 14, 1);
-      // petits trous sombres pour l'aspect feuillu
-      speck('#1f421a', 8, 1);
+      speck('#5d3f27', 14, 1); speck('#a07a55', 10, 1); speck('#4e3420', 6, 1);
+    },
+    stone() {
+      // Pierre grise quasi unie, à peine granuleuse, comme dans Minecraft.
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const r = rnd();
+        px(x, y, r < .5 ? '#7d7d7d' : r < .78 ? '#767676' : r < .92 ? '#858585' : '#6e6e6e');
+      }
+      speck('#656565', 10, 1); speck('#8f8f8f', 8, 1);
+    },
+    sand() {
+      // Sable clair et doux, grains fins.
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const r = rnd();
+        px(x, y, r < .5 ? '#dbd3a3' : r < .78 ? '#d2c894' : r < .9 ? '#e3dcae' : '#c9bd85');
+      }
+      speck('#bfb377', 12, 1); speck('#eae3b8', 10, 1);
+    },
+    log_side() {
+      // Écorce de chêne : sillons verticaux sombres sur fond brun chaud.
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const stripe = x % 4;
+        const c = stripe === 0 ? '#503d24' : stripe === 2 ? '#6b5433' : '#655030';
+        px(x, y, shade(c, R(-8, 8)));
+      }
+      speck('#43331d', 12, 1); speck('#7d6640', 10, 1); speck('#382a16', 5, 1);
+    },
+    log_top() {
+      // Cernes concentriques clairs ceints d'écorce sombre.
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const dx = x - 7.5, dy = y - 7.5;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        let c;
+        if (x === 0 || x === 15 || y === 0 || y === 15) c = '#503d24';
+        else if (d > 6.4) c = '#655030';
+        else c = Math.floor(d) % 2 === 0 ? '#b09a6c' : '#6b5433';
+        px(x, y, shade(c, R(-4, 4)));
+      }
+    },
+    leaves() {
+      // Feuillage dense et sombre piqué de trous, comme le chêne de Minecraft.
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const r = rnd();
+        px(x, y, r < .3 ? '#2e5c1e' : r < .6 ? '#3c7428' : r < .85 ? '#2a501a' : '#4a8a33');
+      }
+      speck('#1e3d11', 16, 1); speck('#59a047', 12, 1);
     },
     planks() {
-      // Quatre planches de chêne décalées : joints, chants éclairés et veinage fin.
-      const joints = [12, 5, 10, 3];
-      const bases = ['#b98a53', '#bf925c', '#b18551', '#bb9058'];
+      // Quatre planches claires, joints creusés et chants éclairés.
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const board = y >> 2, seam = y % 4, join = joints[board];
-        const grain = Math.sin(x * .9 + board * 3) * 3 + R(-5, 5);
-        let color = shade(bases[board], grain);
-        if (seam === 0) color = shade('#d6aa70', grain);
-        if (seam === 2 && (x + board * 7) % 9 < 5) color = shade('#a77b49', grain);
-        if (seam === 3) color = '#775132';
-        if (seam !== 3 && x === join) color = '#744c2e';
-        if (seam !== 3 && x === join + 1) color = '#d3a46a';
-        px(x, y, color);
+        const board = y >> 2;
+        const joint = board % 2 === 0 ? 15 : 7;
+        let c = '#a5834f';
+        if (y % 4 === 3) c = '#6e5836';
+        else if (x === joint) c = '#6e5836';
+        else if (y % 4 === 0) c = '#b89a62';
+        px(x, y, shade(c, R(-6, 6)));
       }
-      for (const [x, y] of [[2, 1], [8, 5], [13, 9], [6, 13]]) px(x, y, '#e1b879');
+      speck('#8f7345', 10, 1);
     },
     glow() {
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
@@ -4043,6 +4002,7 @@ function generateTextureAtlas() {
     g.save();
     g.translate(idx * S, 0);
     g.beginPath(); g.rect(0, 0, S, S); g.clip();
+    rnd = mulberry32(20240607 + idx * 7919);   // chaque tuile a sa propre graine
     (drawers[name] || (() => fill('#ff00ff')))();
     stylizeBevel(name);
     g.restore();
